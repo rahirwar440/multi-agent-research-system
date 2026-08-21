@@ -10,8 +10,11 @@ with a self-correction loop that sends bad drafts back for revision.
 User topic
     |
     v
-[Researcher Agent] --(Tavily web search)--> gathers latest data
-    |
+[Researcher Agent] --> checks vector memory (Chroma) first
+    |                       |
+    |                found relevant? --> reuse (skip web search)
+    |                       |
+    |                  not found --> Tavily web search --> save to memory
     v
 [Analyst Agent] --> extracts key findings/insights
     |
@@ -26,14 +29,18 @@ User topic
     +--> if rejected --> back to Writer Agent (max 2 retries)
 ```
 
-This is a **stateful graph**, not a linear chain — the Validator can send
-the workflow back to the Writer, which is what makes it "agentic."
+This is a **stateful graph**, not a linear chain — two points make it "agentic"
+rather than a static pipeline:
+1. The **Researcher** decides at runtime whether to trust its own memory or
+   go fetch fresh data from the web (**Agentic RAG**).
+2. The **Validator** can send the workflow back to the Writer for revision.
 
 ## Tech Stack
 
 - **Orchestration:** LangGraph
-- **LLM:** Groq (Llama 3.3 70B, free tier)
+- **LLM:** Groq (free tier)
 - **Web Search:** Tavily API
+- **Vector Memory:** Chroma (local, free, runs offline after first model download)
 - **Backend:** FastAPI (with Server-Sent Events streaming)
 - **Frontend:** Streamlit
 
@@ -85,6 +92,7 @@ app/
     validator.py     # critiques draft, approves or requests revision
   tools/
     search_tool.py   # Tavily wrapper
+    memory_tool.py   # Chroma vector memory (Agentic RAG)
   state.py            # shared state schema (the "memory" between agents)
   graph.py             # LangGraph wiring (nodes + conditional edges)
   llm.py               # Groq LLM client wrapper

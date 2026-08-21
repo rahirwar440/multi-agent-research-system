@@ -8,6 +8,8 @@ Two ways to run the workflow:
                           the "live agent status" UI requirement.
 """
 import json
+import queue
+import threading
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
@@ -70,23 +72,67 @@ def run_workflow_stream(topic: str):
     Streams live updates as Server-Sent Events (SSE).
     Each event is a JSON line: {"node": "...", "log": [...], ...}
     Frontend (Streamlit) reads this to show which agent is currently working.
+
+    The graph runs in a background thread and pushes updates onto a queue.
+    The generator polls that queue with a timeout and sends a lightweight
+    ": keep-alive" comment whenever nothing has arrived for a few seconds
+    (e.g. while an agent is mid-LLM-call). Without this, some networks /
+    firewalls / antivirus software silently kill HTTP connections that go
+    quiet for too long, which shows up as a client-side ConnectionError
+    even though the server is still working fine.
     """
     settings.validate()
 
     def event_generator():
         state = initial_state(topic)
-        for step in agent_graph.stream(state):
-            # `step` is a dict like {"researcher": {...updated state...}}
-            node_name = list(step.keys())[0]
-            node_state = step[node_name]
-            payload = {
-                "node": node_name,
-                "log": node_state.get("log", []),
-                "is_approved": node_state.get("is_approved"),
-                "final_report": node_state.get("final_report"),
-                "sources": node_state.get("sources"),
-            }
-            yield f"data: {json.dumps(payload)}\n\n"
+        updates: "queue.Queue" = queue.Queue()
+
+        def run_graph():
+            try:
+                for step in agent_graph.stream(state):
+                    updates.put(("step", step))
+                updates.put(("finished", None))
+            except Exception as e:
+                updates.put(("error", str(e)))
+
+        thread = threading.Thread(target=run_graph, daemon=True)
+        thread.start()
+
+        while True:
+            try:
+                kind, payload = updates.get(timeout=8)
+            except queue.Empty:
+                # Nothing new yet — send a comment line to keep the
+                # connection alive. SSE comments start with ":" and are
+                # ignored by the client's event parser.
+                yield ": keep-alive\n\n"
+                continue
+
+            if kind == "step":
+                node_name = list(payload.keys())[0]
+                node_state = payload[node_name]
+                data = {
+                    "node": node_name,
+                    "log": node_state.get("log", []),
+                    "is_approved": node_state.get("is_approved"),
+                    "final_report": node_state.get("final_report"),
+                    "sources": node_state.get("sources"),
+                }
+                yield f"data: {json.dumps(data)}\n\n"
+            elif kind == "error":
+                yield f"data: {json.dumps({'error': payload})}\n\n"
+                break
+            else:  # finished
+                break
+
         yield "event: done\ndata: {}\n\n"
 
-    return StreamingResponse(event_generator(), media_type="text/event-stream")
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+            "Connection": "keep-alive",
+        },
+    )
