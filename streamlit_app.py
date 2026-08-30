@@ -7,11 +7,12 @@ Run with: streamlit run streamlit_app.py
 (Make sure the FastAPI backend is running first: uvicorn app.main:app --reload)
 """
 import json
+import os
 import time
 import requests
 import streamlit as st
 
-BACKEND_URL = "http://localhost:8080"
+BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8080")
 
 st.set_page_config(page_title="Multi-Agent Research System", page_icon="🤖", layout="centered")
 st.title("🤖 Multi-Agent Research & Content Generator")
