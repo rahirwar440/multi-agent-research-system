@@ -17,6 +17,10 @@ class AgentState(TypedDict):
     # Filled by Analyst Agent
     analysis: Optional[str]
 
+    # Filled by Coder Agent
+    chart_image: Optional[str]  # base64-encoded PNG, or None if generation failed
+    chart_code: Optional[str]   # the Python code that was run (for transparency)
+
     # Filled by Writer Agent
     draft: Optional[str]
 

@@ -40,7 +40,7 @@ rather than a static pipeline:
 - **Orchestration:** LangGraph
 - **LLM:** Groq (free tier)
 - **Web Search:** Tavily API
-- **Vector Memory:** Chroma (local, free, runs offline after first model download)
+- **Vector Memory:** scikit-learn (TF-IDF + cosine similarity) — lightweight, no compiled dependencies, swappable for Chroma/Pinecone later
 - **Backend:** FastAPI (with Server-Sent Events streaming)
 - **Frontend:** Streamlit
 

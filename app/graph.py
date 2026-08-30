@@ -2,10 +2,10 @@
 THE GRAPH — this is where the multi-agent workflow is actually assembled.
 
 Flow:
-    researcher -> analyst -> writer -> validator
-                                 ^         |
-                                 |         v
-                          (if rejected) (if approved -> END)
+    researcher -> analyst -> coder -> writer -> validator
+                                          ^         |
+                                          |         v
+                                   (if rejected) (if approved -> END)
 
 This conditional edge (validator -> writer OR validator -> END) is what
 makes this a true "agentic" system rather than a static chain: the graph
@@ -15,6 +15,7 @@ from langgraph.graph import StateGraph, END
 from app.state import AgentState
 from app.agents.researcher import researcher_node
 from app.agents.analyst import analyst_node
+from app.agents.coder import coder_node
 from app.agents.writer import writer_node
 from app.agents.validator import validator_node
 
@@ -31,13 +32,15 @@ def build_graph():
 
     graph.add_node("researcher", researcher_node)
     graph.add_node("analyst", analyst_node)
+    graph.add_node("coder", coder_node)
     graph.add_node("writer", writer_node)
     graph.add_node("validator", validator_node)
 
     graph.set_entry_point("researcher")
 
     graph.add_edge("researcher", "analyst")
-    graph.add_edge("analyst", "writer")
+    graph.add_edge("analyst", "coder")
+    graph.add_edge("coder", "writer")
     graph.add_edge("writer", "validator")
 
     graph.add_conditional_edges(

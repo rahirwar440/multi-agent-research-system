@@ -14,6 +14,9 @@ structured report or blog post (400-700 words) with:
 - A short intro
 - Clearly formatted sections (use markdown headings)
 - A brief conclusion
+If a chart is mentioned as available, add one short line noting that an
+accompanying chart illustrates the key data (don't try to embed or describe
+the image in detail — it will be displayed separately alongside your text).
 Keep tone professional but readable. Do not invent facts not present
 in the given material."""
 
@@ -36,10 +39,16 @@ def writer_node(state: AgentState) -> AgentState:
         system = REVISION_PROMPT
     else:
         log.append("✍️ Writer Agent: writing first draft...")
+        chart_note = (
+            "A chart summarizing key data has been generated and will be shown alongside this report."
+            if state.get("chart_image")
+            else "No chart is available for this report."
+        )
         prompt = (
             f"Topic: {state['topic']}\n\n"
             f"Research summary:\n{state['research_data']}\n\n"
-            f"Key findings:\n{state['analysis']}"
+            f"Key findings:\n{state['analysis']}\n\n"
+            f"{chart_note}"
         )
         system = SYSTEM_PROMPT
 

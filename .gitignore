@@ -20,5 +20,5 @@ Thumbs.db
 # Streamlit
 .streamlit/secrets.toml
 
-# Local vector DB (regenerated automatically, don't commit)
+# Local memory store (regenerated automatically, don't commit)
 memory_store.pkl

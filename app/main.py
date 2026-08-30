@@ -38,6 +38,8 @@ def initial_state(topic: str) -> dict:
         "research_data": None,
         "sources": None,
         "analysis": None,
+        "chart_image": None,
+        "chart_code": None,
         "draft": None,
         "validation_feedback": None,
         "is_approved": None,
@@ -62,6 +64,7 @@ def run_workflow(req: RunRequest):
         "final_report": result["final_report"],
         "sources": result["sources"],
         "revision_count": result["revision_count"],
+        "chart_image": result.get("chart_image"),
         "log": result["log"],
     }
 
@@ -117,6 +120,7 @@ def run_workflow_stream(topic: str):
                     "is_approved": node_state.get("is_approved"),
                     "final_report": node_state.get("final_report"),
                     "sources": node_state.get("sources"),
+                    "chart_image": node_state.get("chart_image"),
                 }
                 yield f"data: {json.dumps(data)}\n\n"
             elif kind == "error":
