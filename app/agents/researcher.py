@@ -51,6 +51,8 @@ def researcher_node(state: AgentState) -> AgentState:
             sources.append(r["url"])
 
         log.append("💾 Researcher Agent: saving new research to memory for future reuse.")
+                # Cap context size: keeps token usage (and rate-limit pressure) down
+        raw_context = raw_context[:7000]
         save_memory(topic, raw_context)
 
     summary = call_llm(
